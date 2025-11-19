@@ -1,0 +1,208 @@
+﻿{% extends "base.html" %}
+{% block title %}Gestión de Inventario{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-primary mb-0">
+                <i class="fas fa-warehouse me-2"></i>Gestión de Inventario
+            </h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Inicio</a></li>
+                    <li class="breadcrumb-item active">Inventario</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'inventario:create' %}" class="btn btn-success">
+                <i class="fas fa-plus me-2"></i>Nuevo Registro
+            </a>
+            <button class="btn btn-outline-primary" id="exportExcel">
+                <i class="fas fa-file-excel me-2"></i>Exportar
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form class="row g-3" id="filterForm">
+                <div class="col-md-3">
+                    <label class="form-label"><i class="fas fa-box me-2"></i>Producto</label>
+                    <input type="text" class="form-control" id="filterProducto" placeholder="Buscar producto...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label"><i class="fas fa-store me-2"></i>Sucursal</label>
+                    <select class="form-select" id="filterSucursal">
+                        <option value="">Todas</option>
+                        {% for sucursal in sucursales %}
+                        <option value="{{ sucursal.id_sucursal }}">{{ sucursal.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label"><i class="fas fa-tasks me-2"></i>Estado</label>
+                    <select class="form-select" id="filterEstado">
+                        <option value="">Todos</option>
+                        <option value="En Stock">En Stock</option>
+                        <option value="Stock Bajo">Stock Bajo</option>
+                        <option value="Sin Stock">Sin Stock</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search me-2"></i>Filtrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="inventarioTable">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Producto</th>
+                            <th>Sucursal</th>
+                            <th>Stock Actual</th>
+                            <th>Stock Mínimo</th>
+                            <th>Estado</th>
+                            <th>Última Actualización</th>
+                            <th>Ubicación</th>
+                            <th class="text-end pe-4">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in inventarios %}
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center">
+                                    {% if inv.producto.imagen %}
+                                        <img src="{{ inv.producto.imagen.url }}" alt="{{ inv.producto.nombre }}" 
+                                             class="rounded me-3" style="width: 40px; height: 40px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="bg-light rounded d-flex align-items-center justify-content-center me-3" 
+                                             style="width: 40px; height: 40px;">
+                                            <i class="fas fa-box text-muted"></i>
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <h6 class="mb-0">{{ inv.producto.nombre }}</h6>
+                                        <small class="text-muted">COD: {{ inv.producto.codigo }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="d-flex align-items-center">
+                                    <i class="fas fa-store text-primary me-2"></i>
+                                    {{ inv.sucursal.nombre }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <span class="me-2">{{ inv.cantidad }}</span>
+                                    {% if inv.cantidad > inv.stock_minimo %}
+                                        <span class="badge bg-success">Normal</span>
+                                    {% elif inv.cantidad > 0 %}
+                                        <span class="badge bg-warning text-dark">Bajo</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Sin Stock</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>{{ inv.stock_minimo }}</td>
+                            <td>
+                                {% if inv.cantidad > inv.stock_minimo %}
+                                    <span class="text-success">
+                                        <i class="fas fa-check-circle me-1"></i>En Stock
+                                    </span>
+                                {% elif inv.cantidad > 0 %}
+                                    <span class="text-warning">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>Stock Bajo
+                                    </span>
+                                {% else %}
+                                    <span class="text-danger">
+                                        <i class="fas fa-times-circle me-1"></i>Sin Stock
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    <i class="far fa-clock me-1"></i>
+                                    {{ inv.ultima_actualizacion|date:"d/m/Y H:i" }}
+                                </small>
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    <i class="fas fa-map-marker-alt me-1"></i>
+                                    {{ inv.ubicacion|default:"No especificada" }}
+                                </small>
+                            </td>
+            <td>{% if inv.estado %}Activo{% else %}Inactivo{% endif %}</td>
+            <td>{{ inv.fecha_actualizacion }}</td>
+            <td>{{ inv.ubicacion }}</td>
+
+            
+            <td>
+                <a href="{% url 'inventario:update' inv.id_inventario %}" class="btn btn-warning btn-sm">✏️</a>
+                <a href="{% url 'inventario:delete' inv.id_inventario %}" class="btn btn-danger btn-sm">🗑️</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center">No hay inventario</td></tr>{% endfor %}
+    </tbody>
+</table>
+<table id="tabla-inventario">
+  {% for inv in inventarios %}
+  <tr>
+    <td>{{ inv.producto.nombre }}</td>
+    <td>
+      <input type="number" value="{{ inv.cantidad }}" data-id="{{ inv.id_inventario }}" class="stock-input">
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+<script>
+document.querySelectorAll(".stock-input").forEach(input => {
+  input.addEventListener("change", () => {
+    fetch("/inventario/api/actualizar_stock/", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        id_inventario: input.dataset.id,
+        cantidad: input.value
+      })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) alert("✅ " + data.mensaje);
+      else alert("⚠️ Error: " + data.error);
+    });
+  });
+});
+</script>
+{% endblock %}
+<script>
+async function checkStock(invId, inputEl){
+  const resp = await fetch("{% url 'inventario:api_actualizar_stock' %}", {
+    method: "POST",
+    headers: {'Content-Type':'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+    body: JSON.stringify({id_inventario: invId, cantidad: inputEl.value})
+  });
+  const data = await resp.json();
+  if(!data.ok) alert("Error: "+data.error);
+}
+
+// Ejemplo: cada 30s refresca (puedes mejorar con websocket)
+setInterval(async ()=>{
+  // aquí podrías refrescar tabla inventario via AJAX
+}, 30000);
+</script>
+
+
